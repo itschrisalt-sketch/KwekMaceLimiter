@@ -17,6 +17,8 @@ One mace per player for **Paper 1.21.11+ / 26.x** (KwekNation orange / yellow / 
 | `/mace check <player>` | A player's mace status + location | `macelimiter.admin` |
 | `/mace reset <player>` | Let a player craft a new mace | `macelimiter.admin` |
 | `/mace give <player>` | Give a registered mace | `macelimiter.admin` |
+| `/mace link <player> [force]` | Bind the mace in your main hand to a player and hand it to them | `macelimiter.admin` |
+| `/mace unlink <player>` | Free their licence and take their mace back (it goes to your inventory) | `macelimiter.admin` |
 | `/mace list` | Everyone who owns a mace | `macelimiter.admin` |
 | `/mace reload` | Reload config.yml | `macelimiter.admin` |
 

@@ -43,6 +43,8 @@ public final class MaceCommand implements CommandExecutor, TabCompleter {
             case "check" -> check(sender, args);
             case "reset" -> reset(sender, args);
             case "give" -> give(sender, args);
+            case "link" -> link(sender, args);
+            case "unlink" -> unlink(sender, args);
             case "list" -> list(sender);
             case "reload" -> reload(sender);
             default -> help(sender);
@@ -164,6 +166,94 @@ public final class MaceCommand implements CommandExecutor, TabCompleter {
         service.play(target, "block.anvil.use", 0.6f, 1.4f);
     }
 
+    /** /mace link <player> [force] - bind the mace in your hand to a player and hand it to them. */
+    private void link(CommandSender sender, String[] args) {
+        if (!admin(sender)) return;
+        if (!(sender instanceof Player admin)) {
+            m().send(sender, "players-only");
+            return;
+        }
+        if (args.length < 2) {
+            m().send(sender, "usage");
+            return;
+        }
+        Player target = Bukkit.getPlayerExact(args[1]);
+        if (target == null) {
+            m().send(sender, "player-not-found", "player", args[1]);
+            return;
+        }
+        ItemStack hand = admin.getInventory().getItemInMainHand();
+        if (!service.isMace(hand)) {
+            m().send(sender, "link-need-mace");
+            return;
+        }
+        boolean force = args.length >= 3 && args[2].equalsIgnoreCase("force");
+        if (data.licenseOf(target.getUniqueId()) != null && !force) {
+            m().send(sender, "link-has", "player", target.getName());
+            return;
+        }
+
+        UUID id = service.idOf(hand);
+        if (id == null) id = UUID.randomUUID();
+        ItemStack tagged = service.tag(hand, id);
+
+        admin.getInventory().setItemInMainHand(null);
+        service.bindTo(target, id, admin.getName());
+        Map<Integer, ItemStack> left = target.getInventory().addItem(tagged);
+        for (ItemStack extra : left.values()) {
+            target.getWorld().dropItemNaturally(target.getLocation(), extra);
+        }
+
+        m().send(sender, "link-done", "player", target.getName());
+        if (!target.equals(admin)) {
+            m().send(target, "link-notice", "admin", admin.getName());
+        }
+        service.play(target, "block.anvil.use", 0.6f, 1.4f);
+    }
+
+    /** /mace unlink <player> - free the player's licence and take their mace back. */
+    private void unlink(CommandSender sender, String[] args) {
+        if (!admin(sender)) return;
+        if (args.length < 2) {
+            m().send(sender, "usage");
+            return;
+        }
+        OfflinePlayer target = resolve(args[1]);
+        if (target == null) {
+            m().send(sender, "player-not-found", "player", args[1]);
+            return;
+        }
+        String name = service.nameOf(target.getUniqueId());
+        UUID freed = data.release(target.getUniqueId());
+        if (freed == null) {
+            m().send(sender, "unlink-none", "player", name);
+            return;
+        }
+
+        Player online = target.getPlayer();
+        ItemStack taken = online == null ? null : service.removeMace(online, freed);
+        if (taken != null) {
+            if (sender instanceof Player sp) {
+                Map<Integer, ItemStack> left = sp.getInventory().addItem(taken);
+                for (ItemStack extra : left.values()) {
+                    sp.getWorld().dropItemNaturally(sp.getLocation(), extra);
+                }
+                m().send(sender, "unlink-took", "player", name);
+            } else {
+                m().send(sender, "unlink-deleted", "player", name);
+            }
+        } else {
+            m().send(sender, "unlink-notheld", "player", name);
+        }
+
+        if (online != null) {
+            m().send(online, "unlink-notice");
+            service.play(online, "block.note_block.bass", 1f, 0.7f);
+        } else {
+            data.addPending(target.getUniqueId());
+        }
+    }
+
     private void list(CommandSender sender) {
         if (!admin(sender)) return;
         Map<UUID, UUID> all = data.licenses();
@@ -194,17 +284,22 @@ public final class MaceCommand implements CommandExecutor, TabCompleter {
         boolean admin = sender.hasPermission("macelimiter.admin");
         if (args.length == 1) {
             List<String> options = new ArrayList<>(List.of("info", "help"));
-            if (admin) options.addAll(List.of("check", "reset", "give", "list", "reload"));
+            if (admin) options.addAll(List.of("check", "reset", "give", "link", "unlink", "list", "reload"));
             String prefix = args[0].toLowerCase(Locale.ROOT);
             for (String o : options) if (o.startsWith(prefix)) out.add(o);
         } else if (args.length == 2 && admin) {
             String sub = args[0].toLowerCase(Locale.ROOT);
-            if (sub.equals("check") || sub.equals("reset") || sub.equals("give")) {
+            if (sub.equals("check") || sub.equals("reset") || sub.equals("give")
+                    || sub.equals("link") || sub.equals("unlink")) {
                 String prefix = args[1].toLowerCase(Locale.ROOT);
                 for (Player p : Bukkit.getOnlinePlayers()) {
                     if (p.getName().toLowerCase(Locale.ROOT).startsWith(prefix)) out.add(p.getName());
                 }
             }
+        }
+        else if (args.length == 3 && admin && args[0].equalsIgnoreCase("link")
+                && "force".startsWith(args[2].toLowerCase(Locale.ROOT))) {
+            out.add("force");
         }
         return out;
     }

@@ -249,6 +249,45 @@ public final class MaceService {
         }
     }
 
+    // ------------------------------------------------------------------ admin link / unlink
+
+    /** Makes this mace the target's one and only mace. Any previous owner of it gets their licence back. */
+    public void bindTo(Player target, UUID maceId, String byName) {
+        UUID previous = data.ownerOf(maceId);
+        if (previous != null && !previous.equals(target.getUniqueId())) {
+            data.release(previous);
+            Player prevOnline = Bukkit.getPlayer(previous);
+            if (prevOnline != null) {
+                msgs().send(prevOnline, "mace-taken", "player", byName);
+                play(prevOnline, "block.note_block.bass", 1f, 0.7f);
+            } else {
+                data.addPending(previous);
+            }
+        }
+        data.register(target.getUniqueId(), maceId);
+        plugin.getLogger().info(byName + " linked mace " + maceId + " to " + target.getName());
+    }
+
+    /** Removes every copy of this mace from the player's inventory and ender chest. Returns one copy (or null). */
+    public ItemStack removeMace(Player p, UUID maceId) {
+        ItemStack found = null;
+        ItemStack[] inv = p.getInventory().getContents();
+        for (int i = 0; i < inv.length; i++) {
+            if (isMace(inv[i]) && maceId.equals(idOf(inv[i]))) {
+                if (found == null) found = inv[i].clone();
+                p.getInventory().setItem(i, null);
+            }
+        }
+        ItemStack[] ender = p.getEnderChest().getContents();
+        for (int i = 0; i < ender.length; i++) {
+            if (isMace(ender[i]) && maceId.equals(idOf(ender[i]))) {
+                if (found == null) found = ender[i].clone();
+                p.getEnderChest().setItem(i, null);
+            }
+        }
+        return found;
+    }
+
     // ------------------------------------------------------------------ finding maces
 
     private boolean containsId(ItemStack[] items, UUID id) {
