@@ -1,0 +1,119 @@
+# ╔══════════════════════════════════════════════════════════════╗
+# ║  KwekMaceLimiter - one mace per player                       ║
+# ╚══════════════════════════════════════════════════════════════╝
+#
+# Messages use MiniMessage. Theme tags you can use anywhere:
+#   <primary> <secondary> <cmd> <text> <muted> <success> <error> <warn>
+#   <sc:"some text">  ->  ꜱᴍᴀʟʟ ᴄᴀᴘꜱ
+# Change a colour once in "theme:" and every message follows.
+
+theme:
+  primary: "#FF9F1A"     # orange - labels / headers
+  secondary: "#FFFF55"   # yellow - values
+  cmd: "#FFFF55"         # yellow - commands
+  text: "#FFFFFF"        # white  - normal text
+  muted: "#AAAAAA"       # gray
+  success: "#55FF55"     # lime
+  error: "#FF5555"       # red
+  warn: "#FF6A2B"        # red-orange
+
+settings:
+  # How often (ticks) every player's inventory is double-checked. 20 ticks = 1 second.
+  sweep-interval-ticks: 40
+  # If true, a player WITHOUT a mace may take one that someone else dropped / left in a chest.
+  # The old owner then gets their licence back and may craft a new mace.
+  allow-take-from-others: true
+  # Adds a small lore line to the mace so it is clear it is limited.
+  tag-lore: true
+  # Tell staff (permission macelimiter.alerts) whenever someone's mace is destroyed.
+  staff-alerts: true
+
+messages:
+  prefix: '<primary><bold><sc:"mace"></bold> <muted>» <text>'
+
+  # --- item
+  item-lore: '<primary><sc:"one mace per player">'
+
+  # --- crafting / picking up
+  craft-blocked: '<error>You already own a mace! <text>You can only have <secondary>one</secondary> <text>at a time.'
+  craft-blocked-icon: '<error><bold><sc:"mace locked">'
+  craft-blocked-lore:
+    - '<muted>You already own a mace.'
+    - '<muted>Lose it or have it destroyed'
+    - '<muted>to craft a new one.'
+  craft-shift: '<warn>Click the mace normally to craft it <muted>(shift-click is disabled for maces).'
+  pickup-blocked: '<error>✖ <text>You can only carry <secondary>one mace</secondary><text>!'
+  take-blocked: '<error>✖ <text>You already own a mace, you can''t take another one.'
+  mace-bound: '<success>✔ <text>This mace is now <secondary>yours</secondary><text>. You can''t craft or pick up another one.'
+  mace-taken-over: '<text>You took over <secondary>{owner}</secondary><text>''s mace. It''s <secondary>yours</secondary> <text>now.'
+  excess-dropped: '<warn>You can only wield <secondary>one mace</secondary><warn>. <text>The extra one was dropped.'
+  duplicate-removed: '<error>A duplicate mace was removed from your inventory.'
+
+  # --- losing a mace
+  mace-lost: '<error><bold><sc:"mace lost"></bold> <text>Your mace was <secondary>{cause}</secondary><text>. You can <success>craft a new one</success><text>!'
+  mace-taken: '<warn>⚠ <text>Your mace was taken by <secondary>{player}</secondary><text>. You can <success>craft a new one</success><text>!'
+  mace-lost-join: '<warn>⚠ <text>Your mace was lost while you were away. You can <success>craft a new one</success><text>!'
+  reset-notice: '<success>An admin reset your mace. <text>You can craft a new one!'
+  staff-alert: '<primary>[<sc:"mace">] <secondary>{player}</secondary><text>''s mace was <secondary>{cause}</secondary><text>.'
+
+  cause-death: 'burned or destroyed'
+  cause-despawn: 'despawned'
+  cause-plugin: 'cleared from the ground'
+  cause-explode: 'blown up'
+  cause-out_of_world: 'lost in the void'
+  cause-break: 'broken (no durability left)'
+  cause-other: 'destroyed'
+
+  # --- where is it?
+  where-inventory: '<secondary>in {detail}''s inventory'
+  where-ender: '<secondary>in {detail}''s ender chest'
+  where-ground: '<secondary>on the ground <muted>({detail})'
+  where-unknown: '<muted>not found (in a container, an offline inventory or an unloaded chunk)'
+
+  # --- commands
+  no-permission: '<error>You do not have permission to do that.'
+  players-only: '<error>Only players can use that.'
+  usage: '<error>Usage: <cmd>/mace help'
+  player-not-found: '<error>Player <secondary>{player}</secondary> was not found.'
+  word-yes: '<success>yes'
+  info-bypass: '<success>You are exempt from the mace limit <muted>(macelimiter.bypass)<success>.'
+  info-none:
+    - '<primary>━━━━━━━━ <secondary><bold><sc:"your mace"></bold> <primary>━━━━━━━━'
+    - '<muted>ᴏᴡɴᴇᴅ: <error>no'
+    - '<muted>ᴄᴀɴ ᴄʀᴀꜰᴛ: {yes}'
+    - '<primary>━━━━━━━━━━━━━━━━━━━━━━━━'
+  info-has:
+    - '<primary>━━━━━━━━ <secondary><bold><sc:"your mace"></bold> <primary>━━━━━━━━'
+    - '<muted>ᴏᴡɴᴇᴅ: <success>yes <muted>(since {since})'
+    - '<muted>ʟᴏᴄᴀᴛɪᴏɴ: {where}'
+    - '<muted>ᴄᴀɴ ᴄʀᴀꜰᴛ: <error>no'
+    - '<primary>━━━━━━━━━━━━━━━━━━━━━━━━'
+  check-none:
+    - '<primary>━━━ <secondary><bold>{player}</bold> <primary>━━━'
+    - '<muted>ᴏᴡɴꜱ ᴀ ᴍᴀᴄᴇ: <error>no <muted>(can craft one)'
+  check-has:
+    - '<primary>━━━ <secondary><bold>{player}</bold> <primary>━━━'
+    - '<muted>ᴏᴡɴꜱ ᴀ ᴍᴀᴄᴇ: <success>yes <muted>(since {since})'
+    - '<muted>ʟᴏᴄᴀᴛɪᴏɴ: {where}'
+  reset-done: '<text>Reset the mace of <primary>{player}</primary><text>. They can craft one again. <muted>(If they still hold a mace, it will simply be re-linked to them.)'
+  reset-none: '<primary>{player}</primary> <text>has no registered mace.'
+  give-done: '<text>Gave <primary>{player}</primary> <text>a mace.'
+  give-has: '<primary>{player}</primary> <text>already owns a mace. Use <cmd>/mace reset {player}</cmd> <text>first.'
+  list-header:
+    - '<primary>━━━━ <secondary><bold><sc:"mace owners"></bold> <muted>({count}) <primary>━━━━'
+  list-line:
+    - '<primary>{player} <muted>({since}) » {where}'
+  list-more:
+    - '<muted>...and {count} more'
+  reloaded: '<success>Config reloaded.'
+  help:
+    - '<primary>━━━━━━━━ <secondary><bold><sc:"kwek mace limiter"></bold> <primary>━━━━━━━━'
+    - '<text>Everyone can own <secondary>one</secondary> <text>mace. Lose it to craft a new one.'
+    - '<cmd>/mace <muted>- see your mace status'
+    - '<primary>━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━'
+  help-admin:
+    - '<cmd>/mace check \<player> <muted>- see a player''s mace and where it is'
+    - '<cmd>/mace reset \<player> <muted>- let a player craft a new mace'
+    - '<cmd>/mace give \<player> <muted>- give a (registered) mace'
+    - '<cmd>/mace list <muted>- everyone who owns a mace'
+    - '<cmd>/mace reload <muted>- reload config'

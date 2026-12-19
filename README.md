@@ -1,0 +1,30 @@
+# KwekMaceLimiter
+
+One mace per player for **Paper 1.21.11+ / 26.x** (KwekNation orange / yellow / lime theme).
+
+## How it works
+- A player who owns a mace **cannot craft or pick up another one** (dropped, chest, vault loot, `/give`...).
+- The mace is bound to its owner. If it is **destroyed** (burnt in lava/fire, cactus, void, explosion, despawn after 5 min,
+  removed by a lag-clear plugin, durability runs out) the plugin detects it and the owner can **craft one mace again**.
+- If someone without a mace picks up another player's dropped mace, it becomes theirs and the old owner may craft a new one
+  (`settings.allow-take-from-others`).
+- Extra maces in an inventory are dropped, duplicates are removed.
+
+## Commands
+| Command | Description | Permission |
+|---|---|---|
+| `/mace` | Your mace status and where it is | `macelimiter.use` (default) |
+| `/mace check <player>` | A player's mace status + location | `macelimiter.admin` |
+| `/mace reset <player>` | Let a player craft a new mace | `macelimiter.admin` |
+| `/mace give <player>` | Give a registered mace | `macelimiter.admin` |
+| `/mace list` | Everyone who owns a mace | `macelimiter.admin` |
+| `/mace reload` | Reload config.yml | `macelimiter.admin` |
+
+Other permissions: `macelimiter.bypass` (ignore the limit, ops by default), `macelimiter.alerts` (staff alerts).
+
+## Theme
+All colours are in `theme:` in `config.yml`; every message follows. `<sc:"text">` gives small caps.
+
+## Building
+`mvn package` -> `target/KwekMaceLimiter.jar`. GitHub Actions builds it on every push.
+Drop the jar in your server's `plugins` folder and restart.

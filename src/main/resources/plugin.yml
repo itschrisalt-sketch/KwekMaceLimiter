@@ -1,0 +1,27 @@
+name: KwekMaceLimiter
+version: '${project.version}'
+main: xyz.kweknation.mace.MaceLimiterPlugin
+api-version: '1.21'
+description: One mace per player - KwekNation style
+authors: [KwekNation]
+website: https://play.kweknation.xyz
+
+commands:
+  mace:
+    description: Check your mace status or use the admin tools
+    usage: /mace [info|check|reset|give|list|reload]
+    aliases: [macelimiter]
+
+permissions:
+  macelimiter.use:
+    description: Use /mace info
+    default: true
+  macelimiter.bypass:
+    description: Ignore the one-mace limit completely
+    default: op
+  macelimiter.admin:
+    description: Check, reset, give, list and reload
+    default: op
+  macelimiter.alerts:
+    description: Get a staff alert whenever a player's mace is destroyed
+    default: op
