@@ -3,6 +3,7 @@ package xyz.kweknation.mace;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.OfflinePlayer;
+import org.bukkit.World;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -45,6 +46,7 @@ public final class MaceCommand implements CommandExecutor, TabCompleter {
             case "give" -> give(sender, args);
             case "link" -> link(sender, args);
             case "unlink" -> unlink(sender, args);
+            case "world", "worlds" -> world(sender, args);
             case "list" -> list(sender);
             case "reload" -> reload(sender);
             default -> help(sender);
@@ -79,6 +81,9 @@ public final class MaceCommand implements CommandExecutor, TabCompleter {
         if (service.bypass(p)) {
             m().send(sender, "info-bypass");
             return;
+        }
+        if (!service.active(p.getWorld())) {
+            m().send(sender, "info-world-off");
         }
         UUID license = data.licenseOf(p.getUniqueId());
         if (license == null) {
@@ -254,6 +259,96 @@ public final class MaceCommand implements CommandExecutor, TabCompleter {
         }
     }
 
+    // ------------------------------------------------------------------ /mace world ...
+
+    /** /mace world [status|list|add [pattern]|remove [pattern]|mode <blacklist|whitelist>] */
+    private void world(CommandSender sender, String[] args) {
+        if (!admin(sender)) return;
+        String action = args.length >= 2 ? args[1].toLowerCase(Locale.ROOT) : "status";
+        switch (action) {
+            case "list" -> worldList(sender);
+            case "add" -> worldAdd(sender, args);
+            case "remove" -> worldRemove(sender, args);
+            case "mode" -> worldMode(sender, args);
+            default -> {
+                if (sender instanceof Player p) {
+                    boolean on = service.active(p.getWorld());
+                    m().sendList(sender, "world-status", "world", p.getWorld().getName(),
+                            "state", m().raw(on ? "state-on" : "state-off"));
+                }
+                worldList(sender);
+            }
+        }
+    }
+
+    private void worldList(CommandSender sender) {
+        List<String> list = plugin.getConfig().getStringList("worlds.list");
+        String mode = plugin.getConfig().getString("worlds.mode", "blacklist").toLowerCase(Locale.ROOT);
+        m().sendList(sender, "world-list-header", "mode", mode);
+        if (list.isEmpty()) {
+            m().sendList(sender, "world-list-empty");
+        } else {
+            for (String entry : list) m().sendList(sender, "world-list-line", "pattern", entry);
+        }
+    }
+
+    /** The world name / pattern given, or the world the sender is standing in. */
+    private String patternArg(CommandSender sender, String[] args) {
+        if (args.length >= 3) return args[2];
+        if (sender instanceof Player p) return p.getWorld().getName();
+        return null;
+    }
+
+    private void worldAdd(CommandSender sender, String[] args) {
+        String pattern = patternArg(sender, args);
+        if (pattern == null) {
+            m().send(sender, "usage");
+            return;
+        }
+        List<String> list = new ArrayList<>(plugin.getConfig().getStringList("worlds.list"));
+        for (String existing : list) {
+            if (existing.equalsIgnoreCase(pattern)) {
+                m().send(sender, "world-exists", "pattern", pattern);
+                return;
+            }
+        }
+        list.add(pattern);
+        plugin.getConfig().set("worlds.list", list);
+        plugin.saveConfig();
+        service.reloadWorldRules();
+        m().send(sender, "world-added", "pattern", pattern);
+    }
+
+    private void worldRemove(CommandSender sender, String[] args) {
+        String pattern = patternArg(sender, args);
+        if (pattern == null) {
+            m().send(sender, "usage");
+            return;
+        }
+        List<String> list = new ArrayList<>(plugin.getConfig().getStringList("worlds.list"));
+        boolean removed = list.removeIf(existing -> existing.equalsIgnoreCase(pattern));
+        if (!removed) {
+            m().send(sender, "world-missing", "pattern", pattern);
+            return;
+        }
+        plugin.getConfig().set("worlds.list", list);
+        plugin.saveConfig();
+        service.reloadWorldRules();
+        m().send(sender, "world-removed", "pattern", pattern);
+    }
+
+    private void worldMode(CommandSender sender, String[] args) {
+        String mode = args.length >= 3 ? args[2].toLowerCase(Locale.ROOT) : "";
+        if (!mode.equals("blacklist") && !mode.equals("whitelist")) {
+            m().send(sender, "usage");
+            return;
+        }
+        plugin.getConfig().set("worlds.mode", mode);
+        plugin.saveConfig();
+        service.reloadWorldRules();
+        m().send(sender, "world-mode-set", "mode", mode);
+    }
+
     private void list(CommandSender sender) {
         if (!admin(sender)) return;
         Map<UUID, UUID> all = data.licenses();
@@ -284,12 +379,16 @@ public final class MaceCommand implements CommandExecutor, TabCompleter {
         boolean admin = sender.hasPermission("macelimiter.admin");
         if (args.length == 1) {
             List<String> options = new ArrayList<>(List.of("info", "help"));
-            if (admin) options.addAll(List.of("check", "reset", "give", "link", "unlink", "list", "reload"));
+            if (admin) options.addAll(List.of("check", "reset", "give", "link", "unlink", "world", "list", "reload"));
             String prefix = args[0].toLowerCase(Locale.ROOT);
             for (String o : options) if (o.startsWith(prefix)) out.add(o);
         } else if (args.length == 2 && admin) {
             String sub = args[0].toLowerCase(Locale.ROOT);
-            if (sub.equals("check") || sub.equals("reset") || sub.equals("give")
+            if (sub.equals("world") || sub.equals("worlds")) {
+                for (String o : List.of("status", "list", "add", "remove", "mode")) {
+                    if (o.startsWith(args[1].toLowerCase(Locale.ROOT))) out.add(o);
+                }
+            } else if (sub.equals("check") || sub.equals("reset") || sub.equals("give")
                     || sub.equals("link") || sub.equals("unlink")) {
                 String prefix = args[1].toLowerCase(Locale.ROOT);
                 for (Player p : Bukkit.getOnlinePlayers()) {
@@ -300,6 +399,19 @@ public final class MaceCommand implements CommandExecutor, TabCompleter {
         else if (args.length == 3 && admin && args[0].equalsIgnoreCase("link")
                 && "force".startsWith(args[2].toLowerCase(Locale.ROOT))) {
             out.add("force");
+        } else if (args.length == 3 && admin
+                && (args[0].equalsIgnoreCase("world") || args[0].equalsIgnoreCase("worlds"))) {
+            String act = args[1].toLowerCase(Locale.ROOT);
+            String prefix = args[2].toLowerCase(Locale.ROOT);
+            List<String> options = new ArrayList<>();
+            if (act.equals("add")) {
+                for (World w : Bukkit.getWorlds()) options.add(w.getName());
+            } else if (act.equals("remove")) {
+                options.addAll(plugin.getConfig().getStringList("worlds.list"));
+            } else if (act.equals("mode")) {
+                options.addAll(List.of("blacklist", "whitelist"));
+            }
+            for (String o : options) if (o.toLowerCase(Locale.ROOT).startsWith(prefix)) out.add(o);
         }
         return out;
     }

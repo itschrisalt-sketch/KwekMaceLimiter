@@ -47,6 +47,7 @@ public final class MaceLimiterPlugin extends JavaPlugin {
     public void reloadAll() {
         reloadConfig();
         messages.reload();
+        service.reloadWorldRules();
         startSweep();
     }
 

@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 /** All the "one mace per player" rules live here. */
 public final class MaceService {
@@ -35,11 +36,45 @@ public final class MaceService {
     private final MaceData data;
     private final NamespacedKey key;
     private final Map<UUID, Long> lastDeny = new HashMap<>();
+    private final List<Pattern> worldPatterns = new ArrayList<>();
+    private boolean worldWhitelist = false;
 
     public MaceService(MaceLimiterPlugin plugin, MaceData data) {
         this.plugin = plugin;
         this.data = data;
         this.key = new NamespacedKey(plugin, "mace_id");
+        reloadWorldRules();
+    }
+
+    // ------------------------------------------------------------------ per-world switch
+
+    /** Re-reads worlds.mode / worlds.list from the config. Supports * wildcards, e.g. "duels_*". */
+    public void reloadWorldRules() {
+        worldPatterns.clear();
+        for (String glob : plugin.getConfig().getStringList("worlds.list")) {
+            if (glob == null || glob.isBlank()) continue;
+            String[] parts = glob.trim().split("\\*", -1);
+            StringBuilder regex = new StringBuilder();
+            for (int i = 0; i < parts.length; i++) {
+                if (i > 0) regex.append(".*");
+                if (!parts[i].isEmpty()) regex.append(Pattern.quote(parts[i]));
+            }
+            worldPatterns.add(Pattern.compile(regex.toString(), Pattern.CASE_INSENSITIVE));
+        }
+        worldWhitelist = "whitelist".equalsIgnoreCase(plugin.getConfig().getString("worlds.mode", "blacklist"));
+    }
+
+    /** Is the one-mace limit switched ON in this world? (Duel worlds etc. can be turned off in the config.) */
+    public boolean active(World world) {
+        if (world == null) return true;
+        boolean listed = false;
+        for (Pattern pattern : worldPatterns) {
+            if (pattern.matcher(world.getName()).matches()) {
+                listed = true;
+                break;
+            }
+        }
+        return worldWhitelist ? listed : !listed;
     }
 
     private Messages msgs() {
@@ -152,7 +187,7 @@ public final class MaceService {
 
     /** Makes sure the player carries at most one mace, and that it is the one they own. */
     public void enforce(Player p) {
-        if (!p.isOnline() || bypass(p)) return;
+        if (!p.isOnline() || bypass(p) || !active(p.getWorld())) return;
         PlayerInventory inv = p.getInventory();
         UUID pid = p.getUniqueId();
         ItemStack[] contents = inv.getContents();

@@ -28,6 +28,17 @@ settings:
   # Tell staff (permission macelimiter.alerts) whenever someone's mace is destroyed.
   staff-alerts: true
 
+# Worlds where the limiter is switched off (duel arenas, minigames...).
+# In an OFF world nothing is blocked: players can craft / pick up / carry any number of maces,
+# and maces there never change anyone's licence (so duel-kit maces that drop are harmless).
+worlds:
+  # blacklist = limiter is OFF in the listed worlds, ON everywhere else
+  # whitelist = limiter is ON only in the listed worlds
+  mode: blacklist
+  # World names. Wildcards work: "duels_*" matches duels_1, duels_2, ...  "*duel*" matches any world containing "duel".
+  # Tip: stand in the world and run  /mace world add  (no name needed).
+  list: []
+
 messages:
   prefix: '<primary><bold><sc:"mace"></bold> <muted>» <text>'
 
@@ -115,6 +126,23 @@ messages:
   unlink-notheld: '<text>Unlinked <primary>{player}</primary><text>. <muted>Their mace was not on them, so it is now unowned.'
   unlink-none: '<primary>{player}</primary> <text>has no linked mace.'
   unlink-notice: '<warn>⚠ <text>An admin unlinked your mace. You can <success>craft a new one</success><text>!'
+  info-world-off: '<warn>The mace limit is <error>off</error> <warn>in this world.'
+  state-on: '<success>ᴀᴄᴛɪᴠᴇ'
+  state-off: '<error>ᴏꜰꜰ ʜᴇʀᴇ'
+  world-status:
+    - '<primary>━━━━━━━━ <secondary><bold><sc:"mace worlds"></bold> <primary>━━━━━━━━'
+    - '<muted>ʏᴏᴜʀ ᴡᴏʀʟᴅ: <secondary>{world} <muted>- limiter {state}'
+  world-list-header:
+    - '<muted>ᴍᴏᴅᴇ: <secondary>{mode} <muted>(blacklist = off in these worlds, whitelist = on only in these)'
+  world-list-line:
+    - '<muted>• <secondary>{pattern}'
+  world-list-empty:
+    - '<muted>• <text>no worlds listed <muted>(limiter active everywhere)'
+  world-added: '<success>✔ <text>Added <secondary>{pattern}</secondary> <text>to the world list.'
+  world-exists: '<secondary>{pattern}</secondary> <text>is already in the world list.'
+  world-removed: '<text>Removed <secondary>{pattern}</secondary> <text>from the world list.'
+  world-missing: '<secondary>{pattern}</secondary> <text>is not in the world list.'
+  world-mode-set: '<success>✔ <text>World list mode is now <secondary>{mode}</secondary><text>.'
   reloaded: '<success>Config reloaded.'
   help:
     - '<primary>━━━━━━━━ <secondary><bold><sc:"kwek mace limiter"></bold> <primary>━━━━━━━━'
@@ -127,5 +155,6 @@ messages:
     - '<cmd>/mace give \<player> <muted>- give a (registered) mace'
     - '<cmd>/mace link \<player> [force] <muted>- bind the mace in your hand to a player'
     - '<cmd>/mace unlink \<player> <muted>- free their licence and take their mace back'
+    - '<cmd>/mace world [add|remove|list|mode] <muted>- turn the limiter off in worlds (duels...)'
     - '<cmd>/mace list <muted>- everyone who owns a mace'
     - '<cmd>/mace reload <muted>- reload config'

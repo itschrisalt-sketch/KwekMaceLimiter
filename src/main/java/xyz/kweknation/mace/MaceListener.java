@@ -17,6 +17,7 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.event.inventory.PrepareItemCraftEvent;
+import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerItemBreakEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
@@ -60,7 +61,7 @@ public final class MaceListener implements Listener {
         Recipe recipe = event.getRecipe();
         if (recipe == null || recipe.getResult().getType() != Material.MACE) return;
         Player p = firstPlayer(event.getViewers());
-        if (p == null || service.bypass(p)) return;
+        if (p == null || service.bypass(p) || !service.active(p.getWorld())) return;
 
         if (service.canCraft(p)) {
             ItemStack result = event.getInventory().getResult();
@@ -75,7 +76,7 @@ public final class MaceListener implements Listener {
     @EventHandler(priority = EventPriority.HIGH)
     public void onCraft(CraftItemEvent event) {
         if (event.getRecipe().getResult().getType() != Material.MACE) return;
-        if (!(event.getWhoClicked() instanceof Player p) || service.bypass(p)) return;
+        if (!(event.getWhoClicked() instanceof Player p) || service.bypass(p) || !service.active(p.getWorld())) return;
 
         if (!service.canCraft(p)) {
             event.setCancelled(true);
@@ -92,7 +93,7 @@ public final class MaceListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onCraftDone(CraftItemEvent event) {
         if (event.getRecipe().getResult().getType() != Material.MACE) return;
-        if (!(event.getWhoClicked() instanceof Player p) || service.bypass(p)) return;
+        if (!(event.getWhoClicked() instanceof Player p) || service.bypass(p) || !service.active(p.getWorld())) return;
 
         UUID id = service.idOf(event.getCurrentItem());
         if (id != null && data.licenseOf(p.getUniqueId()) == null && service.ownerOf(id) == null) {
@@ -107,7 +108,7 @@ public final class MaceListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onPickup(EntityPickupItemEvent event) {
-        if (!(event.getEntity() instanceof Player p) || service.bypass(p)) return;
+        if (!(event.getEntity() instanceof Player p) || service.bypass(p) || !service.active(p.getWorld())) return;
         ItemStack stack = event.getItem().getItemStack();
         if (!service.isMace(stack)) return;
 
@@ -121,7 +122,7 @@ public final class MaceListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onClick(InventoryClickEvent event) {
-        if (!(event.getWhoClicked() instanceof Player p) || service.bypass(p)) return;
+        if (!(event.getWhoClicked() instanceof Player p) || service.bypass(p) || !service.active(p.getWorld())) return;
         ItemStack current = event.getCurrentItem();
         ItemStack cursor = event.getCursor();
 
@@ -156,6 +157,13 @@ public final class MaceListener implements Listener {
         }, 20L);
     }
 
+    /** Coming back from a duel world: check the inventory shortly after the teleport. */
+    @EventHandler
+    public void onWorldChange(PlayerChangedWorldEvent event) {
+        Player p = event.getPlayer();
+        Bukkit.getScheduler().runTaskLater(plugin, () -> service.enforce(p), 10L);
+    }
+
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         service.forget(event.getPlayer().getUniqueId());
@@ -166,6 +174,7 @@ public final class MaceListener implements Listener {
     /** Durability ran out. */
     @EventHandler(priority = EventPriority.MONITOR)
     public void onBreak(PlayerItemBreakEvent event) {
+        if (!service.active(event.getPlayer().getWorld())) return;
         UUID id = service.idOf(event.getBrokenItem());
         if (id != null) service.release(id, "break");
     }
@@ -176,6 +185,7 @@ public final class MaceListener implements Listener {
         String cause = event.getCause().name();
         if (NOT_DESTROYED.contains(cause)) return;
         Entity entity = event.getEntity();
+        if (!service.active(entity.getWorld())) return; // duel worlds etc: ignore
 
         if (entity instanceof Item item) {
             check(item.getItemStack(), cause);

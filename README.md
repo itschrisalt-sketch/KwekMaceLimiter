@@ -19,10 +19,15 @@ One mace per player for **Paper 1.21.11+ / 26.x** (KwekNation orange / yellow / 
 | `/mace give <player>` | Give a registered mace | `macelimiter.admin` |
 | `/mace link <player> [force]` | Bind the mace in your main hand to a player and hand it to them | `macelimiter.admin` |
 | `/mace unlink <player>` | Free their licence and take their mace back (it goes to your inventory) | `macelimiter.admin` |
+| `/mace world [add\|remove\|list\|mode]` | Switch the limiter off in worlds (duel arenas etc.), stand in the world and run `/mace world add` | `macelimiter.admin` |
 | `/mace list` | Everyone who owns a mace | `macelimiter.admin` |
 | `/mace reload` | Reload config.yml | `macelimiter.admin` |
 
 Other permissions: `macelimiter.bypass` (ignore the limit, ops by default), `macelimiter.alerts` (staff alerts).
+
+## Disabling it in some worlds (ZelDuels etc.)
+In `config.yml` under `worlds:` list the worlds where the limiter must be OFF (wildcards like `duels_*` work), or run `/mace world add` while standing in that world.
+In an OFF world nothing is blocked and maces there never change anyone's mace licence.
 
 ## Theme
 All colours are in `theme:` in `config.yml`; every message follows. `<sc:"text">` gives small caps.

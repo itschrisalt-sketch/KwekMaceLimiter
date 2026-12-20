@@ -47,8 +47,10 @@ public final class Messages {
         this.resolver = builder.build();
     }
 
+    /** Reads a message; if the server's config.yml lacks it, the default inside the jar is used. */
     public String raw(String key) {
-        return plugin.getConfig().getString("messages." + key, key);
+        String value = plugin.getConfig().getString("messages." + key);
+        return value == null ? key : value;
     }
 
     public String rawOr(String key, String fallbackKey) {

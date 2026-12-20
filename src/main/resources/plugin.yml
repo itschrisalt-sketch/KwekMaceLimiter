@@ -9,7 +9,7 @@ website: https://play.kweknation.xyz
 commands:
   mace:
     description: Check your mace status or use the admin tools
-    usage: /mace [info|check|reset|give|link|unlink|list|reload]
+    usage: /mace [info|check|reset|give|link|unlink|world|list|reload]
     aliases: [macelimiter]
 
 permissions:
