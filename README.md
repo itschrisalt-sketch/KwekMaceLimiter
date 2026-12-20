@@ -18,6 +18,8 @@ One mace per player for **Paper 1.21.11+ / 26.x** (KwekNation orange / yellow / 
 | `/mace reset <player>` | Let a player craft a new mace | `macelimiter.admin` |
 | `/mace give <player>` | Give a registered mace | `macelimiter.admin` |
 | `/mace link <player> [force]` | Bind the mace in your main hand to a player and hand it to them | `macelimiter.admin` |
+| `/mace unlink all confirm` | Unlink EVERYONE and delete every linked mace (offline players lose theirs when they join) | `macelimiter.admin` |
+| `/mace reset all confirm` | Free everyone's licence only (maces they still hold get re-linked) | `macelimiter.admin` |
 | `/mace unlink <player>` | Free their licence and take their mace back (it goes to your inventory) | `macelimiter.admin` |
 | `/mace world [add\|remove\|list\|mode]` | Switch the limiter off in worlds (duel arenas etc.), stand in the world and run `/mace world add` | `macelimiter.admin` |
 | `/mace list` | Everyone who owns a mace | `macelimiter.admin` |

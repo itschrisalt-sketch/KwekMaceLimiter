@@ -149,6 +149,7 @@ public final class MaceListener implements Listener {
         Player p = event.getPlayer();
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
             if (!p.isOnline()) return;
+            service.applyPendingRemovals(p);
             service.enforce(p);
             if (data.takePending(p.getUniqueId())) {
                 plugin.messages().send(p, "mace-lost-join");

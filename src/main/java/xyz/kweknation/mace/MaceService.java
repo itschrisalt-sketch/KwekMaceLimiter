@@ -345,6 +345,13 @@ public final class MaceService {
         plugin.getLogger().info(byName + " linked mace " + maceId + " to " + target.getName());
     }
 
+    /** Deletes maces that were unlinked with "/mace unlink all" while their owner was offline. */
+    public void applyPendingRemovals(Player p) {
+        for (UUID id : new ArrayList<>(data.pendingRemovals())) {
+            if (removeMace(p, id) != null) data.removePendingRemoval(id);
+        }
+    }
+
     /** Removes every copy of this mace from the player's inventory and ender chest. Returns one copy (or null). */
     public ItemStack removeMace(Player p, UUID maceId) {
         ItemStack found = null;

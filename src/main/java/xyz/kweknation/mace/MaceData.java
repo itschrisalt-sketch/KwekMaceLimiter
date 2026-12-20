@@ -30,6 +30,7 @@ public final class MaceData {
     private final Map<UUID, UUID> owners = new HashMap<>();         // mace id -> player
     private final Map<UUID, Long> since = new HashMap<>();
     private final Set<UUID> pendingNotice = new HashSet<>();
+    private final Set<UUID> pendingRemoval = new HashSet<>(); // mace ids to delete when found on a joining player
 
     private final Object ioLock = new Object();
     private final AtomicLong saveSeq = new AtomicLong();
@@ -45,6 +46,7 @@ public final class MaceData {
         owners.clear();
         since.clear();
         pendingNotice.clear();
+        pendingRemoval.clear();
         if (!file.exists()) return;
         YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file);
         ConfigurationSection sec = yaml.getConfigurationSection("licenses");
@@ -59,6 +61,13 @@ public final class MaceData {
                 } catch (IllegalArgumentException ex) {
                     plugin.getLogger().warning("Skipping invalid entry in data.yml: " + key);
                 }
+            }
+        }
+        for (String s : yaml.getStringList("remove-on-join")) {
+            try {
+                pendingRemoval.add(UUID.fromString(s));
+            } catch (IllegalArgumentException ignored) {
+                // skip bad entry
             }
         }
         for (String s : yaml.getStringList("pending")) {
@@ -122,6 +131,18 @@ public final class MaceData {
         return n;
     }
 
+    public void addPendingRemoval(UUID mace) {
+        if (pendingRemoval.add(mace)) save();
+    }
+
+    public void removePendingRemoval(UUID mace) {
+        if (pendingRemoval.remove(mace)) save();
+    }
+
+    public Set<UUID> pendingRemovals() {
+        return Collections.unmodifiableSet(pendingRemoval);
+    }
+
     public void addPending(UUID player) {
         if (pendingNotice.add(player)) save();
     }
@@ -144,6 +165,9 @@ public final class MaceData {
         List<String> pending = new ArrayList<>();
         for (UUID u : pendingNotice) pending.add(u.toString());
         yaml.set("pending", pending);
+        List<String> removals = new ArrayList<>();
+        for (UUID u : pendingRemoval) removals.add(u.toString());
+        yaml.set("remove-on-join", removals);
         return yaml.saveToString();
     }
 

@@ -12,6 +12,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -225,11 +226,42 @@ public final class MaceCommand implements CommandExecutor, TabCompleter {
         service.play(target, "block.anvil.use", 0.6f, 1.4f);
     }
 
+    /** /mace unlink all confirm - frees everyone's licence and deletes the linked maces. */
+    private void unlinkAll(CommandSender sender) {
+        Map<UUID, UUID> snapshot = new LinkedHashMap<>(data.licenses());
+        int removed = 0;
+        int offline = 0;
+        for (Map.Entry<UUID, UUID> e : snapshot.entrySet()) {
+            Player online = Bukkit.getPlayer(e.getKey());
+            if (online != null) {
+                if (service.removeMace(online, e.getValue()) != null) removed++;
+                m().send(online, "unlink-notice");
+                service.play(online, "block.note_block.bass", 1f, 0.7f);
+            } else {
+                data.addPendingRemoval(e.getValue());
+                data.addPending(e.getKey());
+                offline++;
+            }
+        }
+        data.clearAll();
+        plugin.getLogger().info(sender.getName() + " unlinked every mace (" + snapshot.size() + " players)");
+        m().send(sender, "unlink-all-done", "count", String.valueOf(snapshot.size()),
+                "removed", String.valueOf(removed), "offline", String.valueOf(offline));
+    }
+
     /** /mace unlink <player> - free the player's licence and take their mace back. */
     private void unlink(CommandSender sender, String[] args) {
         if (!admin(sender)) return;
         if (args.length < 2) {
             m().send(sender, "usage");
+            return;
+        }
+        if (args[1].equalsIgnoreCase("all")) {
+            if (args.length < 3 || !args[2].equalsIgnoreCase("confirm")) {
+                m().send(sender, "unlink-all-confirm");
+                return;
+            }
+            unlinkAll(sender);
             return;
         }
         OfflinePlayer target = resolve(args[1]);
@@ -400,7 +432,7 @@ public final class MaceCommand implements CommandExecutor, TabCompleter {
             } else if (sub.equals("check") || sub.equals("reset") || sub.equals("give")
                     || sub.equals("link") || sub.equals("unlink")) {
                 String prefix = args[1].toLowerCase(Locale.ROOT);
-                if (sub.equals("reset") && "all".startsWith(prefix)) out.add("all");
+                if ((sub.equals("reset") || sub.equals("unlink")) && "all".startsWith(prefix)) out.add("all");
                 for (Player p : Bukkit.getOnlinePlayers()) {
                     if (p.getName().toLowerCase(Locale.ROOT).startsWith(prefix)) out.add(p.getName());
                 }
@@ -422,6 +454,10 @@ public final class MaceCommand implements CommandExecutor, TabCompleter {
                 options.addAll(List.of("blacklist", "whitelist"));
             }
             for (String o : options) if (o.toLowerCase(Locale.ROOT).startsWith(prefix)) out.add(o);
+        } else if (args.length == 3 && admin && args[1].equalsIgnoreCase("all")
+                && (args[0].equalsIgnoreCase("reset") || args[0].equalsIgnoreCase("unlink"))
+                && "confirm".startsWith(args[2].toLowerCase(Locale.ROOT))) {
+            out.add("confirm");
         }
         return out;
     }
