@@ -28,6 +28,7 @@ Other permissions: `macelimiter.bypass` (ignore the limit, ops by default), `mac
 ## Disabling it in some worlds (ZelDuels etc.)
 In `config.yml` under `worlds:` list the worlds where the limiter must be OFF (wildcards like `duels_*` work), or run `/mace world add` while standing in that world.
 In an OFF world nothing is blocked and maces there never change anyone's mace licence.
+An unowned mace (duel kit, `/give`d or crafted inside the OFF world) is never linked to a player: when they leave the world it is removed (`worlds.carry-out: remove`) or kept unlinked (`keep`).
 
 ## Theme
 All colours are in `theme:` in `config.yml`; every message follows. `<sc:"text">` gives small caps.

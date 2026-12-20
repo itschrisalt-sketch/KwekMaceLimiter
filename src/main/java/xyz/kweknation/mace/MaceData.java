@@ -112,6 +112,16 @@ public final class MaceData {
         return mace;
     }
 
+    /** Frees every licence. Returns how many players had one. */
+    public int clearAll() {
+        int n = licenses.size();
+        licenses.clear();
+        owners.clear();
+        since.clear();
+        save();
+        return n;
+    }
+
     public void addPending(UUID player) {
         if (pendingNotice.add(player)) save();
     }

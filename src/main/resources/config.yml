@@ -38,6 +38,12 @@ worlds:
   # World names. Wildcards work: "duels_*" matches duels_1, duels_2, ...  "*duel*" matches any world containing "duel".
   # Tip: stand in the world and run  /mace world add  (no name needed).
   list: []
+  # A mace WITHOUT an owner (duel kit, made/given inside a disabled world) that a player carries OUT of
+  # a disabled world into a normal world is never linked to them:
+  #   remove = it is deleted (default, keeps the limit fair)
+  #   keep   = they keep it, but it is never linked and never counted
+  # Maces that are already linked to a player (their real mace) are not affected.
+  carry-out: remove
 
 messages:
   prefix: '<primary><bold><sc:"mace"></bold> <muted>» <text>'
@@ -143,6 +149,10 @@ messages:
   world-removed: '<text>Removed <secondary>{pattern}</secondary> <text>from the world list.'
   world-missing: '<secondary>{pattern}</secondary> <text>is not in the world list.'
   world-mode-set: '<success>✔ <text>World list mode is now <secondary>{mode}</secondary><text>.'
+  carry-out-removed: '<warn>⚠ <text>Maces from a disabled world (duel kits...) can''t leave it. <secondary>{count}</secondary> <text>removed.'
+  carry-out-kept: '<text>Your mace from the disabled world is <secondary>not linked</secondary> <text>to you.'
+  reset-all-confirm: '<error>This frees <bold>every</bold> player''s mace licence! Run <cmd>/mace reset all confirm</cmd> <error>to continue.'
+  reset-all-done: '<text>Freed the mace licence of <secondary>{count}</secondary> <text>players.'
   reloaded: '<success>Config reloaded.'
   help:
     - '<primary>━━━━━━━━ <secondary><bold><sc:"kwek mace limiter"></bold> <primary>━━━━━━━━'
@@ -151,7 +161,7 @@ messages:
     - '<primary>━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━'
   help-admin:
     - '<cmd>/mace check \<player> <muted>- see a player''s mace and where it is'
-    - '<cmd>/mace reset \<player> <muted>- let a player craft a new mace'
+    - '<cmd>/mace reset \<player|all confirm> <muted>- let a player (or everyone) craft a new mace'
     - '<cmd>/mace give \<player> <muted>- give a (registered) mace'
     - '<cmd>/mace link \<player> [force] <muted>- bind the mace in your hand to a player'
     - '<cmd>/mace unlink \<player> <muted>- free their licence and take their mace back'

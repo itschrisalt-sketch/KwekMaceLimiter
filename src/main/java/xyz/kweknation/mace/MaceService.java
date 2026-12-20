@@ -35,6 +35,7 @@ public final class MaceService {
     private final MaceLimiterPlugin plugin;
     private final MaceData data;
     private final NamespacedKey key;
+    private final NamespacedKey kitKey;
     private final Map<UUID, Long> lastDeny = new HashMap<>();
     private final List<Pattern> worldPatterns = new ArrayList<>();
     private boolean worldWhitelist = false;
@@ -43,6 +44,7 @@ public final class MaceService {
         this.plugin = plugin;
         this.data = data;
         this.key = new NamespacedKey(plugin, "mace_id");
+        this.kitKey = new NamespacedKey(plugin, "mace_kit");
         reloadWorldRules();
     }
 
@@ -121,6 +123,45 @@ public final class MaceService {
         return out;
     }
 
+    /** A mace carried out of a disabled world (duel kit...) and kept: never linked, never counted. */
+    public boolean isKit(ItemStack item) {
+        if (!isMace(item)) return false;
+        ItemMeta meta = item.getItemMeta();
+        return meta != null && meta.getPersistentDataContainer().has(kitKey, PersistentDataType.BYTE);
+    }
+
+    private ItemStack markKit(ItemStack item) {
+        ItemStack out = item.clone();
+        ItemMeta meta = out.getItemMeta();
+        if (meta == null) return out;
+        meta.getPersistentDataContainer().set(kitKey, PersistentDataType.BYTE, (byte) 1);
+        out.setItemMeta(meta);
+        return out;
+    }
+
+    /**
+     * Called right after a player moves from a disabled world into a normal one.
+     * Maces without an owner (duel kits, maces made/given inside the disabled world) must never get linked,
+     * so they are removed (worlds.carry-out: remove) or marked as "kit" and ignored (carry-out: keep).
+     */
+    public void leaveDisabledWorld(Player p) {
+        if (bypass(p)) return;
+        boolean keep = "keep".equalsIgnoreCase(plugin.getConfig().getString("worlds.carry-out", "remove"));
+        PlayerInventory inv = p.getInventory();
+        ItemStack[] contents = inv.getContents();
+        int count = 0;
+        for (int i = 0; i < contents.length; i++) {
+            ItemStack it = contents[i];
+            if (!isMace(it) || idOf(it) != null || isKit(it)) continue;
+            if (keep) inv.setItem(i, markKit(it));
+            else inv.setItem(i, null);
+            count++;
+        }
+        if (count > 0) {
+            msgs().send(p, keep ? "carry-out-kept" : "carry-out-removed", "count", String.valueOf(count));
+        }
+    }
+
     public ItemStack blockedIcon() {
         ItemStack it = new ItemStack(Material.BARRIER);
         ItemMeta meta = it.getItemMeta();
@@ -148,6 +189,7 @@ public final class MaceService {
 
     /** What would happen if this player got hold of this mace? */
     public Verdict judge(Player p, ItemStack item) {
+        if (isKit(item)) return Verdict.OWN;
         UUID id = idOf(item);
         UUID license = data.licenseOf(p.getUniqueId());
         if (license != null) {
@@ -204,7 +246,7 @@ public final class MaceService {
         } else {
             for (int i = 0; i < contents.length; i++) {
                 ItemStack it = contents[i];
-                if (!isMace(it)) continue;
+                if (!isMace(it) || isKit(it)) continue;
                 Verdict v = judge(p, it);
                 if (v == Verdict.ADOPT) {
                     adopt(p, i, it);
@@ -221,7 +263,7 @@ public final class MaceService {
 
         for (int i = 0; i < contents.length; i++) {
             ItemStack it = contents[i];
-            if (i == kept || !isMace(it)) continue;
+            if (i == kept || !isMace(it) || isKit(it)) continue;
             handleExcess(p, i, it);
         }
     }

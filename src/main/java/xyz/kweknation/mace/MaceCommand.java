@@ -123,6 +123,15 @@ public final class MaceCommand implements CommandExecutor, TabCompleter {
             m().send(sender, "usage");
             return;
         }
+        if (args[1].equalsIgnoreCase("all")) {
+            if (args.length < 3 || !args[2].equalsIgnoreCase("confirm")) {
+                m().send(sender, "reset-all-confirm");
+                return;
+            }
+            int n = data.clearAll();
+            m().send(sender, "reset-all-done", "count", String.valueOf(n));
+            return;
+        }
         OfflinePlayer target = resolve(args[1]);
         if (target == null) {
             m().send(sender, "player-not-found", "player", args[1]);
@@ -391,6 +400,7 @@ public final class MaceCommand implements CommandExecutor, TabCompleter {
             } else if (sub.equals("check") || sub.equals("reset") || sub.equals("give")
                     || sub.equals("link") || sub.equals("unlink")) {
                 String prefix = args[1].toLowerCase(Locale.ROOT);
+                if (sub.equals("reset") && "all".startsWith(prefix)) out.add("all");
                 for (Player p : Bukkit.getOnlinePlayers()) {
                     if (p.getName().toLowerCase(Locale.ROOT).startsWith(prefix)) out.add(p.getName());
                 }

@@ -161,6 +161,10 @@ public final class MaceListener implements Listener {
     @EventHandler
     public void onWorldChange(PlayerChangedWorldEvent event) {
         Player p = event.getPlayer();
+        // leaving a duel world etc: unowned maces must not get linked to the player
+        if (!service.active(event.getFrom()) && service.active(p.getWorld())) {
+            service.leaveDisabledWorld(p);
+        }
         Bukkit.getScheduler().runTaskLater(plugin, () -> service.enforce(p), 10L);
     }
 
